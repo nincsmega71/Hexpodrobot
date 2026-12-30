@@ -86,6 +86,17 @@ static void tick_init(void)
     tb.TIM_ClockDivision = TIM_CKD_DIV1;
     tb.TIM_CounterMode   = TIM_CounterMode_Up;
     TIM_TimeBaseInit(TIM2, &tb);
+
+    /* TIM2_CH1 (PD4): a zöld LED PWM-je 1 kHz-en, 0..999. Közös anódú LED,
+       ezért fordított polaritás: nagyobb érték = erősebb fény. */
+    TIM_OCInitTypeDef oc = {0};
+    oc.TIM_OCMode      = TIM_OCMode_PWM1;
+    oc.TIM_OutputState = TIM_OutputState_Enable;
+    oc.TIM_Pulse       = 0;
+    oc.TIM_OCPolarity  = TIM_OCPolarity_Low;
+    TIM_OC1Init(TIM2, &oc);
+    TIM_OC1PreloadConfig(TIM2, TIM_OCPreload_Enable);
+
     TIM_ITConfig(TIM2, TIM_IT_Update, ENABLE);
 
     NVIC_InitTypeDef n = {0};
@@ -106,8 +117,7 @@ void hw_uart_init(uint32_t baud)
     u.USART_Parity              = USART_Parity_No;
     u.USART_HardwareFlowControl = USART_HardwareFlowControl_None;
     u.USART_Mode                = USART_Mode_Tx | USART_Mode_Rx;
-    USART_Init(USART1, &u);
-    USART_HalfDuplexCmd(USART1, ENABLE);         /* egyvezetékes busz a PD5-ön */
+    USART_Init(USART1, &u);                      /* RX = PD6 (DATA BE), TX = PD5 (DATA KI) */
     USART_ITConfig(USART1, USART_IT_RXNE, ENABLE);
 
     NVIC_InitTypeDef n = {0};
@@ -133,15 +143,19 @@ void hw_init(void)
     gpio(GPIOC, GPIO_Pin_3, GPIO_Mode_AF_PP);    /* PWM -> EN       */
     gpio(GPIOC, GPIO_Pin_2, GPIO_Mode_Out_PP);   /* PH              */
     gpio(GPIOC, GPIO_Pin_0, GPIO_Mode_Out_PP);   /* nSLEEP          */
-    gpio(GPIOC, GPIO_Pin_5, GPIO_Mode_Out_PP);   /* LED             */
+    gpio(GPIOC, GPIO_Pin_5, GPIO_Mode_Out_PP);   /* LED piros       */
+    gpio(GPIOC, GPIO_Pin_6, GPIO_Mode_Out_PP);   /* LED kék         */
+    gpio(GPIOD, GPIO_Pin_4, GPIO_Mode_AF_PP);    /* LED zöld, TIM2_CH1 PWM */
     gpio(GPIOC, GPIO_Pin_1, GPIO_Mode_IPU);      /* nFAULT          */
     gpio(GPIOA, GPIO_Pin_2, GPIO_Mode_AIN);      /* pot             */
     gpio(GPIOA, GPIO_Pin_1, GPIO_Mode_AIN);      /* IPROPI          */
     gpio(GPIOC, GPIO_Pin_4, GPIO_Mode_AIN);      /* akku            */
     gpio(GPIOD, GPIO_Pin_2, GPIO_Mode_AIN);      /* NTC             */
-    gpio(GPIOD, GPIO_Pin_5, GPIO_Mode_AF_PP);    /* USART1_TX, half-duplex: adás után elengedi */
+    gpio(GPIOD, GPIO_Pin_5, GPIO_Mode_AF_PP);    /* USART1_TX -> DATA KI */
+    gpio(GPIOD, GPIO_Pin_6, GPIO_Mode_IPU);      /* USART1_RX <- DATA BE, felhúzva, ha nincs bekötve */
 
-    GPIO_ResetBits(GPIOC, GPIO_Pin_0 | GPIO_Pin_2 | GPIO_Pin_5);
+    GPIO_ResetBits(GPIOC, GPIO_Pin_0 | GPIO_Pin_2);
+    GPIO_SetBits(GPIOC, GPIO_Pin_5 | GPIO_Pin_6);  /* LED-ek ki (közös anód) */
 
     pwm_init();
     adc_init();
@@ -175,10 +189,12 @@ uint8_t motor_fault(void)
     return GPIO_ReadInputDataBit(GPIOC, GPIO_Pin_1) == Bit_RESET;
 }
 
-void led_set(uint8_t on)
+/* r, b: 0/1; g: 0..999 */
+void led_rgb(uint8_t r, uint16_t g, uint8_t b)
 {
-    if (on) GPIO_SetBits(GPIOC, GPIO_Pin_5);
-    else    GPIO_ResetBits(GPIOC, GPIO_Pin_5);
+    if (r) GPIO_ResetBits(GPIOC, GPIO_Pin_5); else GPIO_SetBits(GPIOC, GPIO_Pin_5);
+    if (b) GPIO_ResetBits(GPIOC, GPIO_Pin_6); else GPIO_SetBits(GPIOC, GPIO_Pin_6);
+    TIM_SetCompare1(TIM2, g);
 }
 
 uint32_t adc_sum(uint8_t idx)

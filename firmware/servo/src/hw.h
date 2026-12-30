@@ -17,7 +17,7 @@ void     hw_uart_init(uint32_t baud);
 void     motor_enable(uint8_t on);       /* nSLEEP */
 void     motor_set(int32_t duty);        /* -PWM_TOP .. +PWM_TOP, 0 = fék */
 uint8_t  motor_fault(void);              /* 1, ha nFAULT aktív */
-void     led_set(uint8_t on);
+void     led_rgb(uint8_t r, uint16_t g, uint8_t b);  /* g: 0..999 PWM */
 
 uint32_t adc_sum(uint8_t idx);           /* ADC_OVERSAMPLE minta összege */
 

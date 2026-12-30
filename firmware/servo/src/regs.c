@@ -2,12 +2,13 @@
 #include "config.h"
 #include "ch32v00x.h"
 #include <string.h>
+#include "control.h"
 
 volatile uint8_t regs[REG_COUNT];
 
 /* 0 = nem létező, 1 = csak olvasható, 2 = írható */
 static const uint8_t access_map[REG_COUNT] = {
-    /* 0x00 */ 1, 1, 1, 0, 0, 2, 2, 2,
+    /* 0x00 */ 1, 1, 1, 0, 0, 1, 2, 0,
     /* 0x08 */ 2, 2, 2, 2, 2, 2, 2, 0,
     /* 0x10 */ 2, 2, 2, 2, 2, 2, 2, 2,
     /* 0x18 */ 2, 2, 2, 2, 2, 2, 0, 0,
@@ -34,9 +35,8 @@ void regs_defaults(void)
     memset((void *)regs, 0, sizeof(regs));
     regs_set16(REG_MODEL, MODEL_NUMBER);
     regs[REG_FW_VERSION]   = FW_VERSION;
-    regs[REG_ID]           = 1;
+    regs[REG_CHAIN_INDEX]  = 0xFF;               /* még nincs felsorolva */
     regs[REG_BAUD]         = 0;
-    regs[REG_RETURN_DELAY] = 10;                 /* 20 us */
     regs_set16(REG_MIN_ANGLE, (uint16_t)(int16_t)-1350);
     regs_set16(REG_MAX_ANGLE, 1350);
     regs_set16(REG_POT_ZERO, ADC_FULL_SUM / 2);  /* középállás */
@@ -106,5 +106,22 @@ uint8_t regs_writable(uint8_t addr, uint8_t len, uint8_t torque_on)
         if (access_map[addr + i] != 2) return ERR_RANGE;
         if (addr + i < REG_EEPROM_END && torque_on) return ERR_RANGE;
     }
+    return 0;
+}
+
+/* Regiszterírás a lánc REG keretéből (megszakításból hívva). */
+uint8_t regs_write(uint8_t addr, const uint8_t *d, uint8_t n)
+{
+    uint8_t e = regs_writable(addr, n, regs[REG_TORQUE_ENABLE]);
+    if (e) return e;
+    for (uint8_t i = 0; i < n; i++) {
+        uint8_t a = (uint8_t)(addr + i);
+        if (a == REG_TORQUE_ENABLE && d[i]) {
+            if (control_err_latched) continue;         /* hiba után előbb törölni kell */
+        }
+        regs[a] = d[i];
+    }
+    if (addr <= REG_GOAL_POS + 1 && addr + n > REG_GOAL_POS) control_goal_changed = 1;
+    if (addr < REG_EEPROM_END) control_save_pending = 1;
     return 0;
 }

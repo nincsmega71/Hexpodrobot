@@ -20,12 +20,15 @@
 #endif
 
 /* ---- Lábkiosztás (port, QFN-20 lábszám) – hardware/servo-board ----------- */
-/* PD5  (19) USART1_TX  half-duplex busz                                          */
+/* PD5  (19) USART1_TX  -> DATA KI (a következő modulhoz)                        */
+/* PD6  (20) USART1_RX  <- DATA BE (az előző modultól / vezérlőtől)              */
 /* PC3  (10) TIM1_CH3   PWM -> DRV8876 EN                                         */
 /* PC2  (9)  GPIO -> DRV8876 PH (irány)                                     */
 /* PC0  (7)  GPIO -> DRV8876 nSLEEP                                         */
 /* PC1  (8)  GPIO in    <- DRV8876 nFAULT (belső felhúzó)                         */
-/* PC5  (12) GPIO -> állapot-LED                                            */
+/* PC5  (12) GPIO -> RGB LED piros                                          */
+/* PD4  (18) TIM2_CH1 PWM -> RGB LED zöld                                    */
+/* PC6  (13) GPIO -> RGB LED kék                                             */
 /* PA2  (3)  ADC CH0    <- potméter csúszka                                       */
 /* PA1  (2)  ADC CH1    <- DRV8876 IPROPI                                         */
 /* PC4  (11) ADC CH2    <- akkufeszültség-osztó (100k / 33k)                      */
@@ -63,8 +66,14 @@
 #define SETTINGS_MAGIC      0xB5E1
 
 /* ---- Busz --------------------------------------------------------------- */
-#define BUS_BROADCAST_ID    0xFE
-#define BUS_MAX_PARAMS      128
-#define BUS_RESP_GAP_US     20          /* SYNC_READ időrés-tartalék */
+#define CHAIN_SYNC          0xA5
+#define CHAIN_BAUD          1000000
+#define CHAIN_FRAME_TIMEOUT_MS 2        /* ennyi csend egy kereten belül = keret eldobva */
+#define CHAIN_NOFRAME_MS    200         /* ennyi ideig nincs keret = piros villogás */
+
+/* ---- Állapot-LED (RGB, közös anód: alacsony szint = világít) ------------ */
+/* PC5 (12) piros, PD4 (18) zöld TIM2_CH1 PWM, PC6 (13) kék                  */
+#define LED_GREEN_FULL      700         /* zöld PWM max. (0..999)            */
+#define VBAT_WARN_X10       66          /* 6,6 V alatt figyelmeztetés        */
 
 #endif

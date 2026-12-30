@@ -5,7 +5,9 @@ A saját szimbólumok a projekt mellé tett `Hexpod.kicad_sym` könyvtárban van
 
 ![Kapcsolási rajz](../../docs/img/szervopanel-kapcsolas.svg)
 
-A hálózatok címkékkel kapcsolódnak: az azonos nevű címkék össze vannak kötve. A rajz netlistáját géppel ellenőriztem, mind a 92 lábkötés a terv szerinti.
+A hálózatok címkékkel kapcsolódnak: az azonos nevű címkék össze vannak kötve. A rajz netlistáját géppel ellenőriztem, mind a 110 lábkötés a terv szerinti.
+
+A 2. változat (2026-12-30) a lánc-protokollhoz készült: külön DATA BE (PD6) és DATA KI (PD5), átmenő VISSZA ér, RGB állapot-LED. Leírás: [docs/lanc-protokoll.md](../../docs/lanc-protokoll.md).
 
 ## Fő IC-k
 
@@ -30,15 +32,15 @@ A hálózatok címkékkel kapcsolódnak: az azonos nevű címkék össze vannak 
 | 9 | PC2 | GPIO | PH_DIR |
 | 10 | PC3 | TIM1_CH3 | PWM_EN |
 | 11 | PC4 | ADC A2 | VBAT_SENSE |
-| 12 | PC5 | GPIO | LED |
-| 13 | PC6 | – | nem bekötött |
+| 12 | PC5 | GPIO | LED_R (RGB piros) |
+| 13 | PC6 | GPIO | LED_B (RGB kék) |
 | 14 | PC7 | – | nem bekötött |
 | 15 | PD1 | SWIO | SWIO (programozás) |
 | 16 | PD2 | ADC A3 | NTC |
 | 17 | PD3 | – | nem bekötött |
-| 18 | PD4 | – | nem bekötött |
-| 19 | PD5 | USART1_TX | DATA (busz) |
-| 20 | PD6 | – | nem bekötött |
+| 18 | PD4 | TIM2_CH1 | LED_G (RGB zöld, PWM) |
+| 19 | PD5 | USART1_TX | TXD → R12 → DATA KI |
+| 20 | PD6 | USART1_RX | RXD ← R5 ← DATA BE |
 | 21 | EP | | GND |
 
 A lábkiosztás a CH32V003F4U6 QFN-20 kiosztási ábrájával egyeztetve (2026-11-14): minden láb egyezik.
@@ -59,15 +61,19 @@ A lábkiosztás a CH32V003F4U6 QFN-20 kiosztási ábrájával egyeztetve (2026-1
 | R1 | 1 kΩ 1% | 0402 | IPROPI → 1 V/A |
 | R2 / R3 | 100 kΩ / 33 kΩ | 0402 | Akkufeszültség-osztó |
 | R4 | 1 kΩ | 0402 | Potméter RC szűrő |
-| R5 | 100 Ω | 0402 | Busz soros ellenállás |
+| R5 | 100 Ω | 0402 | DATA BE soros ellenállás |
+| R12 | 100 Ω | 0402 | DATA KI soros ellenállás |
 | R6 / R7 | 10 kΩ 1% / 33 kΩ 1% | 0402 | VREF ≈ 2,53 V → áramkorlát ≈ 2,5 A |
 | R8 | 10 kΩ | 0402 | NRST felhúzó |
-| R9 | 1 kΩ | 0402 | LED |
+| R9 | 220 Ω | 0402 | RGB LED piros |
+| R13 | 47 Ω | 0402 | RGB LED zöld (InGaN, ~2,9 V) |
+| R14 | 33 Ω | 0402 | RGB LED kék (InGaN, ~3 V) |
 | R10 | 10 kΩ | 0402 | NTC felhúzó |
 | R11 | 10 kΩ | 0402 | nFAULT felhúzó |
-| D1 | PESD3V3S1BB (vagy hasonló 3,3 V TVS) | SOD-323 | Busz ESD-védelem |
-| D2 | LED | 0603 | Állapot |
-| J1 | Busz: GND, VBAT, DATA | 3 forrpad / 2 mm-es tüske | A szervókábel ide forrasztva |
+| D1, D3 | PESD3V3S1BB (vagy hasonló 3,3 V TVS) | SOD-323 | ESD-védelem, DATA BE és DATA KI |
+| D2 | RGB LED, közös anód (pl. XL-1615RGBC) | kb. 1,6 × 1,5 mm | Állapot színkóddal. A footprint (`LED_SMD:LED_RGB_1210`) helyőrző: a választott LED-hez cserélni, a lábsorrendet (A, R, G, B) egyeztetni |
+| J1 | BE: VBAT, GND, VISSZA, DATA BE | 4 forrpad | Kábel az előző modultól |
+| J6 | KI: VBAT, GND, VISSZA, DATA KI | 4 forrpad | Kábel a következő modulhoz; az utolsónál lezáró (3–4 összekötve) |
 | J2 | Motor A, B | 2 forrpad | |
 | J3 | Potméter: 3V3, csúszka, GND | 3 forrpad | |
 | J4 | Programozás: 3V3, SWIO, GND | 3 pad | Rugós tűs befogóhoz |

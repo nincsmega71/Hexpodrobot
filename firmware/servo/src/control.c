@@ -14,10 +14,14 @@
 #include "regs.h"
 #include "hw.h"
 #include "control.h"
+#include "led.h"
+#include "chain.h"
 
 volatile uint8_t  control_goal_changed = 0;
-volatile uint16_t control_bus_idle_ms  = 0;
+volatile uint16_t control_frame_idle_ms = 0xFFFF;
 volatile uint8_t  control_err_latched  = 0;
+volatile uint8_t  control_warn         = 0;
+volatile uint8_t  control_save_pending = 0;
 
 static int32_t  sp_q16;          /* aktuális alapjel, 0,1 fok << 16 */
 static int32_t  step_q16;        /* lépés ms-onként, 0 = ugrás */
@@ -88,9 +92,13 @@ static void control_step(void)
     if (vbat_x10 < VBAT_MIN_X10 || vbat_x10 > VBAT_MAX_X10) control_err_latched |= ERR_VOLTAGE;
     if (regs[REG_MAX_TEMP] && temp_c > regs[REG_MAX_TEMP])  control_err_latched |= ERR_OVERHEAT;
     if (torque && torque_was_on && motor_fault())           control_err_latched |= ERR_DRIVER;
-    if (control_bus_idle_ms < 0xFFFF) control_bus_idle_ms++;
+    if (control_frame_idle_ms < 0xFFFF) control_frame_idle_ms++;
     if (torque && regs[REG_WATCHDOG] &&
-        control_bus_idle_ms > (uint16_t)regs[REG_WATCHDOG] * 10) control_err_latched |= ERR_DRIVER;
+        control_frame_idle_ms > (uint16_t)regs[REG_WATCHDOG] * 10) control_err_latched |= ERR_DRIVER;
+
+    uint8_t warn = 0;
+    if (vbat_x10 < VBAT_WARN_X10) warn |= WARN_VOLTAGE;
+    if (regs[REG_MAX_TEMP] && temp_c + 10 > regs[REG_MAX_TEMP]) warn |= WARN_TEMP;
 
     if (control_err_latched & ERR_TORQUE_OFF_MASK) {
         torque = 0;
@@ -110,8 +118,10 @@ static void control_step(void)
     }
     torque_was_on = torque;
 
-    int32_t goal = (int16_t)regs_get16(REG_GOAL_POS);
-    goal = clamp(goal, (int16_t)regs_get16(REG_MIN_ANGLE), (int16_t)regs_get16(REG_MAX_ANGLE));
+    int32_t goal_raw = (int16_t)regs_get16(REG_GOAL_POS);
+    int32_t goal = clamp(goal_raw, (int16_t)regs_get16(REG_MIN_ANGLE), (int16_t)regs_get16(REG_MAX_ANGLE));
+    if (goal != goal_raw) warn |= WARN_ANGLE;
+    control_warn = warn;
 
     if (!torque) {
         sp_q16 = pos << 16;
@@ -168,6 +178,9 @@ static void control_step(void)
     regs[REG_TEMPERATURE] = temp_c;
     regs[REG_ERROR]       = control_err_latched;
     regs[REG_MOVING]      = (torque && ((sp_q16 >> 16) != goal || speed > 5 || speed < -5)) ? 1 : 0;
+
+    chain_tick_1ms();
+    led_tick();
 }
 
 void TIM2_IRQHandler(void) __attribute__((interrupt));
