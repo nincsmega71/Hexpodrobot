@@ -44,7 +44,7 @@ Hatlábú, gömbbé összecsukható robot (Kåre Halvorsen MorpHex robotja alapj
 2. **Táp:** láncanként egy 6,0–6,5 V-os UBEC.
 3. **Modul firmware:** VS Code + PlatformIO, `firmware/servo` mappa, `ds3218` vagy `mg996r` környezet, feltöltés WCH-LinkE programozóval (SWIO).
 4. **Mester:** Arduino IDE, `firmware/master/HexMaster/HexMaster.ino`, alaplap: ESP32S3 Dev Module. Soros monitor: 115200, „Új sor”.
-5. **Lánc bekötése:** ESP32 TX (GPIO17) → 100 Ω → az első modul DATA BE ere, RX (GPIO18) ← VISSZA ér, közös GND. Az utolsó modul KI csatlakozójára lezáró (3–4 ér összekötve). A modulok LED-je kéken villog, amíg nem kapnak keretet.
+5. **Lánc bekötése:** ESP32 TX (GPIO17) → 100 Ω → az első modul SH csatlakozójának DATA ere (3), RX (GPIO18) ← VISSZA ér (2), GND (1). A tápot vastag vezeték viszi a V+ / GND padokra. Az utolsó modul KI csatlakozójába lezáró SH dugó (2–3 összekötve). A modulok LED-je kéken villog, amíg nem kapnak keretet.
 6. **Élesztés:** `felsorol` → (a LED-ek zölden pulzálnak) → `azonosit 0` → `mozgat 0 0 500` → `kalibral 0` → `mozgat 0 30 500` → `allapot`.
 7. **Középállás:** ha a 0° mechanikailag nem középen van, `kozep 0 <µs>` (pl. 1480), majd újra `kalibral 0`.
 8. **Sorrend:** a szervókra a láncbeli helyükkel hivatkozunk (0 = első). Lábanként csípő, comb, lábszár sorrendben fűzd őket, így a `lab` parancs közvetlenül használható.

@@ -25,11 +25,13 @@ Fő alkatrészek: **CH32V003F4U6** (QFN-20, beépített műveleti erősítővel)
 | R20 | 220 Ω | Soros ellenállás a szervójel kimeneten |
 | D2 + R9, R13, R14 | RGB LED, közös anód + 220 / 47 / 33 Ω | Állapotjelzés |
 | R5, R12 + D1, D3 | 100 Ω + PESD3V3S1BB | DATA BE / KI soros ellenállás és ESD-védelem |
-| C1–C5 | lásd [alkatrészlista](../hardware/servo-board) | Táp szűrése |
-| J1 / J6 | 4–4 forrpad | Lánc BE / KI: VSERVO, GND, VISSZA, DATA |
-| J2 | 3 forrpad | A gyári szervó kábele: GND (sönt felé), VSERVO, jel |
-| J3 | 1 forrpad | A gyári potméter csúszkája |
-| J4 | 3 pad | Programozás (3V3, SWIO, GND) |
+| C1 | 22 µF / 10 V X5R, 1206 | VSERVO puffer |
+| C2–C5 | lásd [alkatrészlista](../hardware/servo-board) | Táp szűrése |
+| J1 / J6 | JST SH 3P, vízszintes SMD | Lánc jel BE / KI: GND, VISSZA, DATA |
+| J7–J10 | 2,5 × 2,5 mm forrpad (alsó oldal) | Lánc táp: V+ BE, GND BE, V+ KI, GND KI |
+| J2 / J4 / J5 | 1,5 × 1,5 mm forrpad | A gyári szervó kábele: GND (sönt felé), V+, jel |
+| J3 | 1,5 × 1,5 mm forrpad | A gyári potméter csúszkája |
+| TP1–TP3 | Ø1 mm pad (alsó oldal) | Programozás rugós tűvel: 3V3, SWIO, GND |
 
 ## Lábkiosztás (CH32V003F4U6)
 
@@ -58,12 +60,24 @@ Fő alkatrészek: **CH32V003F4U6** (QFN-20, beépített műveleti erősítővel)
 
 ## Kábelezés
 
-- Modultól modulig 4 ér: **1 VSERVO, 2 GND, 3 VISSZA, 4 DATA**. A VISSZA a modulon csak átmegy.
-- **Lezáró:** az utolsó modul KI csatlakozóján a 3. és 4. ér összekötve.
-- Csatlakozó legalább 5 A-es legyen (pl. Molex Micro-Fit 3.0, 2 × 2).
-- **Vezérlő oldal:** ESP32-S3 TX (GPIO17) → 100 Ω → az első modul DATA BE ere, RX (GPIO18) ← VISSZA ér.
-- **A gyári szervó bekötése (J2):** a szervó barna (GND) ere a J2/1-re, azaz a sönt felé megy, **nem** közvetlenül a GND-re. A piros a VSERVO-ra, a narancs (jel) a J2/3-ra kerül.
+- **Jel:** modultól modulig 3 eres SH kábel: **1 GND, 2 VISSZA, 3 DATA**. A VISSZA a modulon csak átmegy.
+- **Táp:** két vastag (18–20 AWG) vezeték, V+ és GND, a J7/J8 padokról a J9/J10 padokra, onnan a következő modulra.
+- **Lezáró:** az utolsó modul KI csatlakozójába SH dugó, a 2. és 3. ér összekötve.
+- **Vezérlő oldal:** ESP32-S3 TX (GPIO17) → 100 Ω → az első modul DATA ere, RX (GPIO18) ← VISSZA ér, GND közös.
+- **A gyári szervó bekötése:** a szervó barna (GND) ere a **J2**-re kerül, azaz a sönt felé megy, **nem** közvetlenül a GND-re. A piros ér a **J4**-re (V+), a narancs (jel) a **J5**-re.
 - **Potméter (J3):** a szervó alsó fedelét kinyitva egy vékony vezetéket kell forrasztani a potméter középső lábára (csúszka), és kivezetni a J3-ra.
+
+## NYÁK-elrendezés (terv)
+
+Kétoldalas beültetés, kb. **18 × 8 mm**.
+
+| Oldal | Mi kerül oda |
+|---|---|
+| Felső | J1 (bal vég) és J6 (jobb vég), HT7533 LDO, CH32V003 (QFN), RGB LED, szervópadok (J2, J4, J5) az alsó élen, J3 potméterpad |
+| Alsó | V+ és GND táppadok a négy sarokban, R18 sönt a GND-pad mellett, C1, a két ESD-dióda, minden 0402 passzív a QFN alatt, TP1–TP3 programozó padok a jobb szélen egymás alatt |
+
+- A szervó árama a J2 → R18 → GND-pad úton folyik; ez legyen rövid és széles, a modul többi részén ne menjen át.
+- Mivel az alsó oldalon is vannak alkatrészek, a modul 1–2 mm-es habszalaggal vagy 3D-nyomtatott tartóval rögzíthető a szervóra.
 
 ## Bekötési megjegyzések
 

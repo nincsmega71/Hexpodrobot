@@ -25,7 +25,7 @@ Méret: kb. 8,0 KB flash (16 KB-ból), 0,7 KB RAM (2 KB-ból). A beállítások 
 
 ## Élesztési sorrend
 
-1. Kösd a modulra a gyári szervót (J2: barna a sönt felé, piros VSERVO, narancs jel) és a potméter csúszkáját (J3). Lezárót tegyél a KI csatlakozóra.
+1. Kösd a modulra a gyári szervót (barna a J2-re, a sönt felé; piros a J4-re; narancs a J5-re) és a potméter csúszkáját (J3). Lezáró SH dugót tegyél a KI csatlakozóba.
 2. `felsorol` → 1 modul, a LED zölden pulzál. `allapot`: a szervótáp kb. 6 V legyen.
 3. `mozgat 0 0 500` – a szervó a gyári középállásba megy (1500 µs), a LED folyamatos zöld.
 4. `kalibral 0` – a szervó −45°, +45° és 0° állásba megy, és a modul megtanulja a potméter nullpontját és skáláját. Utána az `allapot` pozíciója a parancsolt szöget mutatja.

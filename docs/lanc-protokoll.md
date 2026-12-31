@@ -11,20 +11,21 @@ A szervók kiegészítő moduljai ([leírás](szervopanel.md)) WS2812-szerű lá
 
 ## Csatlakozás
 
-Minden modulon két egyforma, 4 eres kivezetés van:
+A jel és a táp külön úton megy:
 
-| Ér | BE (J1) | KI (J6) |
+- **Jel:** minden modulon két **JST SH 1,0 mm-es, 3 pólusú** csatlakozó van (J1 = BE, J6 = KI).
+- **Táp:** a végeken 2–2 nagy forrpad van (J7/J8 = V+ és GND BE, J9/J10 = V+ és GND KI). Ide vastag, 18–20 AWG-s vezeték kerül, ami modulról modulra fut tovább.
+
+| SH láb | BE (J1) | KI (J6) |
 |---|---|---|
-| 1 | VSERVO (6,0–6,5 V) | VSERVO |
-| 2 | GND | GND |
-| 3 | VISSZA (átmenő) | VISSZA (átmenő) |
-| 4 | DATA BE → PD6 (RX) | DATA KI ← PD5 (TX) |
+| 1 | GND (jel-referencia) | GND |
+| 2 | VISSZA (átmenő) | VISSZA (átmenő) |
+| 3 | DATA BE → PD6 (RX) | DATA KI ← PD5 (TX) |
 
-- A VISSZA ér a modulon csak átmegy, a 3. erek végig össze vannak kötve.
-- **Lezáró:** az utolsó modul KI csatlakozóján a 3. és 4. ér össze van kötve. Ez lehet jumper, de biztonságosabb egy kulcsos csatlakozóház egy vezetékhurokkal.
-- A 3–4 ér egymás mellett van, a VSERVO a legmesszebb. Egy elcsúszott jumper legfeljebb a GND-t köti a VISSZA-ra, ami nem okoz kárt.
-- **Vezérlő oldal:** ESP32-S3 TX → az első modul 4. ere (100 Ω soros ellenállással), RX ← a 3. ér.
-- **Áram:** az első modul csatlakozóján a mögötte lévő összes szervó árama átfolyik. Egy 3 szervós lábnál elakadásban 7–8 A is lehet, ezért legalább 5 A-es csatlakozó kell (pl. Molex Micro-Fit 3.0).
+- A VISSZA ér a modulon csak átmegy, a 2. lábak végig össze vannak kötve.
+- **Lezáró:** az utolsó modul KI csatlakozójába egy SH dugó kerül, amiben a 2. és 3. ér össze van kötve.
+- **Vezérlő oldal:** ESP32-S3 TX → 100 Ω → az első modul 3. ere (DATA), RX ← 2. ér (VISSZA), GND ← 1. ér.
+- **Miért külön a táp:** az SH lábanként kb. 1 A-t bír, a láncon viszont elakadásban 10 A fölötti áram is folyhat. A vastag táp-GND viszi a szervóáramot, az SH GND ere csak jel-referencia. A kettő a modulon össze van kötve.
 
 ## Keretformátum
 
