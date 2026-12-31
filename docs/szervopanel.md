@@ -23,7 +23,7 @@ Fő alkatrészek: **CH32V003F4U6** (QFN-20, beépített műveleti erősítővel)
 | R4, R19 + C8 | 100 kΩ / 100 kΩ + 100 nF | Potméter-csúszka osztó (max. ~6,6 V) és szűrő |
 | R2, R3 + C9 | 100 kΩ / 47 kΩ + 100 nF | Szervótáp-mérés (6,5 V → 2,08 V) |
 | R20 | 220 Ω | Soros ellenállás a szervójel kimeneten |
-| D2 + R9, R13, R14 | XL-1615RGBC-YG (1,6 × 1,5 mm), közös anód + 33 / 47 / 220 Ω (kék / zöld / piros) | Állapotjelzés |
+| D2 + R9, R13, R14 | XL-1615RGBC-RF (1,6 × 1,5 mm), közös anód + 33 / 47 / 220 Ω (kék / zöld / piros) | Állapotjelzés |
 | R5, R12 + D1, D3 | 100 Ω + PESD3V3S1BB | DATA BE / KI soros ellenállás és ESD-védelem |
 | C1 | 22 µF / 10 V X5R, 1206 | VSERVO puffer |
 | C2–C5 | lásd [alkatrészlista](../hardware/servo-board) | Táp szűrése |

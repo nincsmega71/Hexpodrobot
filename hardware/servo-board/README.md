@@ -7,6 +7,8 @@ A saját szimbólumok a projekt mellé tett `Hexpod.kicad_sym` könyvtárban van
 
 A hálózatok címkékkel kapcsolódnak: az azonos nevű címkék össze vannak kötve. A rajz netlistáját géppel ellenőriztem, mind a 90 lábkötés a terv szerinti.
 
+**3.4 változat (2026-12-31): LED XL-1615RGBC-RF, lábak az adatlap szerint 1 R, 2 A, 3 G, 4 B; a footprint 270°-kal elforgatva, a réz változatlan (kék PC5, piros PC6).**
+
 **3.3 változat (2026-12-31): LED-lábkiosztás az XL-1615RGBC-YG adatlapja szerint (2 = kék, 4 = piros), pad 0,45 × 0,65 mm; piros PC6, kék PC5.**
 
 **3.2 változat (2026-12-31): TPS70933 (SOT-23-5) LDO, XL-1615RGBC LED saját footprinttel, 2 mm-es táppadok, kész 4 rétegű NYÁK.**
@@ -72,7 +74,7 @@ A lábkiosztás a CH32V003F4U6 QFN-20 kiosztási ábrájával egyeztetve: a műv
 | R18 | 0,05 Ω 1%, ≥0,5 W | 1206 | Sönt a szervó GND-jében |
 | R20 | 220 Ω | 0402 | Szervójel soros ellenállás |
 | D1, D3 | PESD3V3S1BB (vagy hasonló) | SOD-323 | ESD-védelem, DATA BE és DATA KI |
-| D2 | **XL-1615RGBC-YG** (LCSC C5440642), RGB közös anód | 1,6 × 1,5 mm, saját footprint: `Hexpod:LED_RGB_1615_1.6x1.5mm` | Lábak az adatlap szerint: 1 A, 2 B, 3 G, 4 R; pad 0,45 × 0,65 mm. **Nem a -2812B (WS2812) változat**, az 5 V-os címezhető LED. |
+| D2 | **XL-1615RGBC-RF** (LCSC C965840), RGB közös anód | 1,6 × 1,5 mm, saját footprint: `Hexpod:LED_RGB_1615_1.6x1.5mm` | Lábak az adatlap szerint: 1 R, 2 A, 3 G, 4 B; pad 0,45 × 0,65 mm. A NYÁK-on 270°-kal elforgatva ül. |
 | J1 | LÁNC BE: GND, VISSZA, DATA BE | JST SH 3P vízszintes SMD (`Connector_JST:JST_SH_SM03B-SRSS-TB_1x03-1MP_P1.00mm_Horizontal`) | Jel az előző modultól |
 | J6 | LÁNC KI: GND, VISSZA, DATA KI | JST SH 3P, mint J1 | Jel a következő modulhoz; az utolsónál lezáró dugó (2–3 összekötve) |
 | J7 / J8 | V+ BE / GND BE | 2,0 × 2,0 mm pad (`TestPoint_Pad_2.0x2.0mm`) | Vastag tápvezeték az előző modultól |
