@@ -34,7 +34,7 @@ Hatlábú, gömbbé összecsukható robot (Kåre Halvorsen MorpHex robotja alapj
 | Koncepció, lánc-protokoll, modulterv | kész (3. változat: kiegészítő modul gyári szervóhoz) |
 | Modul firmware | lefordul (8,0 KB flash, 0,7 KB RAM); a lánc-protokoll PC-s szimulációban 3 modulon ellenőrizve, hardveren még nem tesztelt |
 | Mester program | lánc-változat, hardveren még nem tesztelt |
-| KiCad kapcsolási rajz | 3. változat kész, netlista ellenőrizve ([hardware/servo-board](hardware/servo-board)) |
+| KiCad kapcsolási rajz és NYÁK | 3.2 változat: rajz és 26 × 11 mm-es, 4 rétegű NYÁK kész, DRC hibamentes, Gerber a `gyartas` mappában ([hardware/servo-board](hardware/servo-board)) |
 | KiCad NYÁK | következő lépés |
 | Mechanika (SolidWorks) | első makrók kész, SolidWorksben még nem futtatva |
 
@@ -51,6 +51,7 @@ Hatlábú, gömbbé összecsukható robot (Kåre Halvorsen MorpHex robotja alapj
 
 ## Ellenőrizendő élesztés előtt
 
+- Az XL-1615RGBC LED lábsorrendje a saját footprinttel (1 A, 2 R, 3 G, 4 B).
 - A potméter feszültsége a csúszkán max. ~6,6 V lehet (100k/100k osztó).
 - Hogy a választott szervó elfogadja-e a 3,3 V-os vezérlőjelet (a legtöbb igen).
 - A beállítások flash-címe (`SETTINGS_FLASH_ADDR`) és a CH32V003 törlési egysége.

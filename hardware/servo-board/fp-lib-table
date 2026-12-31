@@ -1,0 +1,4 @@
+(fp_lib_table
+  (version 7)
+  (lib (name "Hexpod")(type "KiCad")(uri "${KIPRJMOD}/Hexpod.pretty")(options "")(descr "Hexpodrobot saját footprintek"))
+)

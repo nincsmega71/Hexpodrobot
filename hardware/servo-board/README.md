@@ -7,6 +7,8 @@ A saját szimbólumok a projekt mellé tett `Hexpod.kicad_sym` könyvtárban van
 
 A hálózatok címkékkel kapcsolódnak: az azonos nevű címkék össze vannak kötve. A rajz netlistáját géppel ellenőriztem, mind a 90 lábkötés a terv szerinti.
 
+**3.2 változat (2026-12-31): TPS70933 (SOT-23-5) LDO, XL-1615RGBC LED saját footprinttel, 2 mm-es táppadok, kész 4 rétegű NYÁK.**
+
 **3.1 változat (2026-12-31): JST SH 3P a lánc jeleihez, külön táppadok, 22 µF kerámia, alsó programozó padok.**
 
 **3. változat (2026-12-31): lánc-kiegészítő modul gyári szervóhoz.** A gyári szervó elektronikája marad. A modul szervóimpulzust ad, a potméter csúszkájáról és egy söntről visszaméri a pozíciót és az áramot, és láncban kommunikál. Motorvezérlő IC nincs rajta. Leírás: [docs/szervopanel.md](../../docs/szervopanel.md), protokoll: [docs/lanc-protokoll.md](../../docs/lanc-protokoll.md).
@@ -16,7 +18,7 @@ A hálózatok címkékkel kapcsolódnak: az azonos nevű címkék össze vannak 
 | Jel | Alkatrész | Tok | Megjegyzés |
 |---|---|---|---|
 | U1 | CH32V003F4U6 | QFN-20 3 × 3 mm, 0,4 mm | EP (21) = VSS; a belső műveleti erősítő méri az áramot |
-| U3 | HT7533-1 | SOT-89 (1 GND, 2 VIN, 3 VOUT) | Vin max. 30 V, 100 mA |
+| U3 | TPS70933DBV | SOT-23-5 (1 IN, 2 GND, 3 EN, 4 NC, 5 OUT) | Vin max. 30 V, 150 mA; EN szabadon = bekapcsolva (EN max. 6,5 V) |
 
 ## CH32V003F4U6 lábkiosztás (QFN-20)
 
@@ -68,20 +70,39 @@ A lábkiosztás a CH32V003F4U6 QFN-20 kiosztási ábrájával egyeztetve: a műv
 | R18 | 0,05 Ω 1%, ≥0,5 W | 1206 | Sönt a szervó GND-jében |
 | R20 | 220 Ω | 0402 | Szervójel soros ellenállás |
 | D1, D3 | PESD3V3S1BB (vagy hasonló) | SOD-323 | ESD-védelem, DATA BE és DATA KI |
-| D2 | RGB LED, közös anód (pl. XL-1615RGBC) | kb. 1,6 × 1,5 mm | A footprint (`LED_SMD:LED_RGB_1210`) helyőrző: a választott LED-hez cserélni, a lábsorrendet (A, R, G, B) egyeztetni |
+| D2 | XL-1615RGBC, RGB közös anód | 1,6 × 1,5 mm, saját footprint: `Hexpod:LED_RGB_1615_1.6x1.5mm` | **A lábsorrendet (1 A, 2 R, 3 G, 4 B) a megvett LED adatlapjával egyeztetni!** |
 | J1 | LÁNC BE: GND, VISSZA, DATA BE | JST SH 3P vízszintes SMD (`Connector_JST:JST_SH_SM03B-SRSS-TB_1x03-1MP_P1.00mm_Horizontal`) | Jel az előző modultól |
 | J6 | LÁNC KI: GND, VISSZA, DATA KI | JST SH 3P, mint J1 | Jel a következő modulhoz; az utolsónál lezáró dugó (2–3 összekötve) |
-| J7 / J8 | V+ BE / GND BE | 2,5 × 2,5 mm pad (`TestPoint_Pad_2.5x2.5mm`) | Vastag tápvezeték az előző modultól |
-| J9 / J10 | V+ KI / GND KI | 2,5 × 2,5 mm pad | Vastag tápvezeték a következő modulhoz |
+| J7 / J8 | V+ BE / GND BE | 2,0 × 2,0 mm pad (`TestPoint_Pad_2.0x2.0mm`) | Vastag tápvezeték az előző modultól |
+| J9 / J10 | V+ KI / GND KI | 2,0 × 2,0 mm pad | Vastag tápvezeték a következő modulhoz |
 | J2 | SZERVÓ GND (barna, sönt felé) | 1,5 × 1,5 mm pad | A gyári szervó kábele |
 | J4 | SZERVÓ V+ (piros) | 1,5 × 1,5 mm pad | |
 | J5 | SZERVÓ JEL (narancs) | 1,5 × 1,5 mm pad | |
 | J3 | POT CSÚSZKA | 1,5 × 1,5 mm pad | Vezeték a gyári potméter középső lábáról |
 | TP1–TP3 | PROG: 3V3, SWIO, GND | Ø1 mm pad (`TestPoint_Pad_D1.0mm`) | Alsó oldal, rugós tűs programozáshoz |
 
+## NYÁK (servo-board.kicad_pcb)
+
+**26 × 11 mm, 4 réteg, kétoldalas beültetés.** Automatikusan huzalozva (Freerouting), DRC hibamentes a lenti szabályokkal.
+
+| | |
+|---|---|
+| Rétegek | F.Cu, In1.Cu, In2.Cu, B.Cu; mind a négyen GND-kiöntés |
+| Sáv / szigetelés | 0,15 / 0,127 mm (táp: 0,4 mm) |
+| Via | 0,45 mm / 0,2 mm furat |
+| Széltávolság | 0,2 mm |
+| Felső oldal | J1, J6 (SH a két végen), U1, U3, D2, R9, R13, R14, szervópadok (J2, J4, J5), J3 |
+| Alsó oldal | J7–J10 táppadok a sarkokban, R18 sönt, C1–C5, D1, D3, 0402 passzívok, TP1–TP3 |
+
+![Felső oldal](../../docs/img/nyak-felso.png)
+![Alsó oldal (tükrözve)](../../docs/img/nyak-also.png)
+
+Gyártáshoz: [gyartas/servo-board-gerber.zip](gyartas) (Gerber + fúrás) és `servo-board-pos.csv` (beültetési pozíciók). A JLCPCB-hez a BOM-ot és a CPL-t KiCadben a **Fabrication Toolkit** bővítménnyel is elkészítheted.
+
+Miért 4 réteg: két rétegen a QFN körüli átvezetések nem fértek el ekkora panelen. A JLCPCB-nél a kis méretű 4 rétegű panel ára alig tér el a kétrétegűtől.
+
 ## A NYÁK-tervhez
 
 - A sönt (R18) és a szervó GND-útja (J2 → R18 → GND) legyen rövid és széles. A műveleti erősítő bemenetét (R17) Kelvin-bekötéssel, közvetlenül a sönt padjáról vezesd.
 - C4 és C5 az U1 VDD lába mellé kerüljön.
 - A szervó áramát nem kell a modul GND-plánján végigvezetni: a J2 → R18 → GND csillagpont legyen a J8/J10 GND-táppadok mellett.
-- Méretcél: kb. **18 × 8 mm, kétoldalas beültetés**. Felül: J1, J6, U1, U3, D2, szervó- és potméterpadok. Alul: táppadok a sarkokban, R18, C1, D1, D3, a 0402 passzívok és TP1–TP3. Részletek: [docs/szervopanel.md](../../docs/szervopanel.md#nyák-elrendezés-terv).

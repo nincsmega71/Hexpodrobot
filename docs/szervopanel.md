@@ -7,7 +7,7 @@ A gyári szervó elektronikája változatlan marad, mert abban már benne van a 
 - **lánc:** a [lánc-protokoll](lanc-protokoll.md) szerint kommunikál, egyforma modulokkal és firmware-rel,
 - **állapot:** RGB LED-del jelez.
 
-Fő alkatrészek: **CH32V003F4U6** (QFN-20, beépített műveleti erősítővel), **HT7533-1** LDO, sönt, RGB LED. Motorvezérlő IC nem kell. A panel kicsi, a szervóra vagy mellé is felszerelhető. A szervó belsejéből csak egy vezeték jön ki, a potméter csúszkájáról. A teljes kapcsolási rajz: [hardware/servo-board](../hardware/servo-board).
+Fő alkatrészek: **CH32V003F4U6** (QFN-20, beépített műveleti erősítővel), **TPS70933** LDO (SOT-23-5), sönt, RGB LED. Motorvezérlő IC nem kell. A panel kicsi, a szervóra vagy mellé is felszerelhető. A szervó belsejéből csak egy vezeték jön ki, a potméter csúszkájáról. A teljes kapcsolási rajz: [hardware/servo-board](../hardware/servo-board).
 
 ![Kiegészítő modul blokkvázlata](img/szervopanel-blokk.svg)
 
@@ -16,19 +16,19 @@ Fő alkatrészek: **CH32V003F4U6** (QFN-20, beépített műveleti erősítővel)
 | Pozíció | Alkatrész | Feladat |
 |---|---|---|
 | U1 | CH32V003F4U6 (QFN-20) | Lánc, szervóimpulzus, ADC, belső műveleti erősítő az árammérőhöz |
-| U3 | HT7533-1 (SOT-89) | 3,3 V a szervótápról, Vin max. 30 V |
+| U3 | TPS70933DBV (SOT-23-5) | 3,3 V a szervótápról, Vin max. 30 V |
 | R18 | 0,05 Ω 1%, 1206 | Sönt a szervó GND-vezetékében |
 | R15, R16 | 100 kΩ / 10 kΩ 1% | Erősítés 11 → 0,55 V/A (kb. 6 A-ig mér) |
 | R17 + C10 | 1 kΩ + 100 nF | Az áramjel RC szűrője |
 | R4, R19 + C8 | 100 kΩ / 100 kΩ + 100 nF | Potméter-csúszka osztó (max. ~6,6 V) és szűrő |
 | R2, R3 + C9 | 100 kΩ / 47 kΩ + 100 nF | Szervótáp-mérés (6,5 V → 2,08 V) |
 | R20 | 220 Ω | Soros ellenállás a szervójel kimeneten |
-| D2 + R9, R13, R14 | RGB LED, közös anód + 220 / 47 / 33 Ω | Állapotjelzés |
+| D2 + R9, R13, R14 | XL-1615RGBC (1,6 × 1,5 mm), közös anód + 220 / 47 / 33 Ω | Állapotjelzés |
 | R5, R12 + D1, D3 | 100 Ω + PESD3V3S1BB | DATA BE / KI soros ellenállás és ESD-védelem |
 | C1 | 22 µF / 10 V X5R, 1206 | VSERVO puffer |
 | C2–C5 | lásd [alkatrészlista](../hardware/servo-board) | Táp szűrése |
 | J1 / J6 | JST SH 3P, vízszintes SMD | Lánc jel BE / KI: GND, VISSZA, DATA |
-| J7–J10 | 2,5 × 2,5 mm forrpad (alsó oldal) | Lánc táp: V+ BE, GND BE, V+ KI, GND KI |
+| J7–J10 | 2,0 × 2,0 mm forrpad (alsó oldal) | Lánc táp: V+ BE, GND BE, V+ KI, GND KI |
 | J2 / J4 / J5 | 1,5 × 1,5 mm forrpad | A gyári szervó kábele: GND (sönt felé), V+, jel |
 | J3 | 1,5 × 1,5 mm forrpad | A gyári potméter csúszkája |
 | TP1–TP3 | Ø1 mm pad (alsó oldal) | Programozás rugós tűvel: 3V3, SWIO, GND |
@@ -67,16 +67,15 @@ Fő alkatrészek: **CH32V003F4U6** (QFN-20, beépített műveleti erősítővel)
 - **A gyári szervó bekötése:** a szervó barna (GND) ere a **J2**-re kerül, azaz a sönt felé megy, **nem** közvetlenül a GND-re. A piros ér a **J4**-re (V+), a narancs (jel) a **J5**-re.
 - **Potméter (J3):** a szervó alsó fedelét kinyitva egy vékony vezetéket kell forrasztani a potméter középső lábára (csúszka), és kivezetni a J3-ra.
 
-## NYÁK-elrendezés (terv)
+## NYÁK
 
-Kétoldalas beültetés, kb. **18 × 8 mm**.
+**26 × 11 mm, 4 réteg, kétoldalas beültetés.** Részletek és gyártófájlok: [hardware/servo-board](../hardware/servo-board).
 
-| Oldal | Mi kerül oda |
-|---|---|
-| Felső | J1 (bal vég) és J6 (jobb vég), HT7533 LDO, CH32V003 (QFN), RGB LED, szervópadok (J2, J4, J5) az alsó élen, J3 potméterpad |
-| Alsó | V+ és GND táppadok a négy sarokban, R18 sönt a GND-pad mellett, C1, a két ESD-dióda, minden 0402 passzív a QFN alatt, TP1–TP3 programozó padok a jobb szélen egymás alatt |
+![Felső oldal](img/nyak-felso.png)
+![Alsó oldal (tükrözve)](img/nyak-also.png)
 
-- A szervó árama a J2 → R18 → GND-pad úton folyik; ez legyen rövid és széles, a modul többi részén ne menjen át.
+- Felül: a két SH csatlakozó a végeken, a QFN, az LDO, a LED és ellenállásai, alul a szervópadok (J2 GND, J4 V+, J5 jel) és a potméterpad (J3).
+- Alul: a V+ / GND táppadok a sarkokban, a sönt, a kondenzátorok, az ESD-diódák, a 0402 passzívok és a három programozó pad.
 - Mivel az alsó oldalon is vannak alkatrészek, a modul 1–2 mm-es habszalaggal vagy 3D-nyomtatott tartóval rögzíthető a szervóra.
 
 ## Bekötési megjegyzések
