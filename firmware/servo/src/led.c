@@ -2,10 +2,10 @@
  * RGB állapot-LED (közös anód). Prioritás szerint, felülről lefelé:
  *
  *   Fehér villog (4 Hz)   azonosítás (MOVE flag bit1 vagy LED regiszter)
- *   Piros folyamatos      nyomatékot leállító hiba (túlterhelés, meghajtó, hő, feszültség)
+ *   Piros folyamatos      leállító hiba (túlterhelés/elakadás, tápfeszültség, watchdog)
  *   Piros villog (2 Hz)   200 ms óta nincs keret, vagy hibás volt az utolsó keret
  *   Lila                  beállítás: REG keret érte ezt a modult az utolsó 1 s-ban
- *   Sárga                 figyelmeztetés (6,6 V alatt, melegszik, szöghatár)
+ *   Sárga                 figyelmeztetés (szervótáp 5,6 V alatt, áram a korlát 80%-a felett, szöghatár)
  *   Zöld folyamatos       kapja a kereteket, nyomaték bekapcsolva
  *   Zöld pulzál (2 s)     kapja a kereteket, nyomaték kikapcsolva
  *   Kék villog (1 Hz)     bekapcsolás óta még nem jött keret

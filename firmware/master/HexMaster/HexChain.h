@@ -10,9 +10,10 @@
 namespace Reg {
   constexpr uint8_t MODEL = 0x00, FW_VERSION = 0x02, CHAIN_INDEX = 0x05, BAUD = 0x06,
                     MIN_ANGLE = 0x08, MAX_ANGLE = 0x0A, POT_ZERO = 0x0C, DIRECTION = 0x0E,
-                    KP = 0x10, KI = 0x12, KD = 0x14, MAX_PWM = 0x16, CURRENT_LIMIT = 0x18,
-                    MAX_TEMP = 0x1A, WATCHDOG = 0x1B, POT_SCALE = 0x1C,
+                    PULSE_CENTER = 0x10, PULSE_SPAN = 0x12, PWM_FREQ = 0x14, POT_REF = 0x16,
+                    CURRENT_LIMIT = 0x18, STALL_TIME = 0x1A, WATCHDOG = 0x1B, POT_SCALE = 0x1C,
                     TORQUE = 0x28, LED = 0x29, GOAL_POS = 0x2A, MOVE_TIME = 0x2C, MAX_SPEED = 0x2E,
+                    PULSE_OUT = 0x30, POT_RAW = 0x32,
                     PRESENT_POS = 0x38, PRESENT_SPEED = 0x3A, PRESENT_CURRENT = 0x3C,
                     VOLTAGE = 0x3E, TEMPERATURE = 0x3F, ERROR = 0x40, MOVING = 0x41,
                     EEPROM_END = 0x28;

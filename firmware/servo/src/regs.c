@@ -10,11 +10,11 @@ volatile uint8_t regs[REG_COUNT];
 static const uint8_t access_map[REG_COUNT] = {
     /* 0x00 */ 1, 1, 1, 0, 0, 1, 2, 0,
     /* 0x08 */ 2, 2, 2, 2, 2, 2, 2, 0,
-    /* 0x10 */ 2, 2, 2, 2, 2, 2, 2, 2,
+    /* 0x10 */ 2, 2, 2, 2, 2, 2, 2, 0,
     /* 0x18 */ 2, 2, 2, 2, 2, 2, 0, 0,
     /* 0x20 */ 0, 0, 0, 0, 0, 0, 0, 0,
     /* 0x28 */ 2, 2, 2, 2, 2, 2, 2, 2,
-    /* 0x30 */ 0, 0, 0, 0, 0, 0, 0, 0,
+    /* 0x30 */ 1, 1, 1, 1, 0, 0, 0, 0,
     /* 0x38 */ 1, 1, 1, 1, 1, 1, 1, 1,
     /* 0x40 */ 1, 1,
 };
@@ -39,16 +39,16 @@ void regs_defaults(void)
     regs[REG_BAUD]         = 0;
     regs_set16(REG_MIN_ANGLE, (uint16_t)(int16_t)-1350);
     regs_set16(REG_MAX_ANGLE, 1350);
-    regs_set16(REG_POT_ZERO, ADC_FULL_SUM / 2);  /* középállás */
+    regs_set16(REG_POT_ZERO, ADC_FULL_SUM / 4);  /* 100k/100k osztó: középállás ~ negyed skála */
     regs[REG_DIRECTION]    = 0;
-    regs_set16(REG_KP, 6 * 256);                 /* kiinduló érték, hangolni kell */
-    regs_set16(REG_KI, 0);
-    regs_set16(REG_KD, 20 * 256);
-    regs_set16(REG_MAX_PWM, 800);                /* 8,4 V * 0,8 = 6,7 V effektív */
+    regs_set16(REG_PULSE_CENTER, 1500);
+    regs_set16(REG_PULSE_SPAN, 741);             /* 270 fokos szervó: 500..2500 us */
+    regs_set16(REG_PWM_FREQ, 50);                /* DS3218: akár 333 Hz */
+    regs[REG_POT_REF]      = 0;
     regs_set16(REG_CURRENT_LIMIT, 2500);
-    regs[REG_MAX_TEMP]     = 70;
+    regs[REG_STALL_TIME]   = 50;                 /* 0,5 s */
     regs[REG_WATCHDOG]     = 20;                 /* 200 ms */
-    regs_set16(REG_POT_SCALE, 3000);             /* 300 fok a teljes tartományra */
+    regs_set16(REG_POT_SCALE, 4000);             /* kalibrálással (HexMaster: kalibral) pontosítandó */
 }
 
 /* Flash-elrendezés: [magic 16 bit][0x00..0x27 bájtok][ellenőrző összeg 16 bit] */

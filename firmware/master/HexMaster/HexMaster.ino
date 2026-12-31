@@ -1,5 +1,6 @@
 /*
- * HexMaster – Hexpodrobot központi vezérlő (ESP32-S3), lánc-szervókhoz
+ * HexMaster – Hexpodrobot központi vezérlő (ESP32-S3), lánc-kiegészítő modulokhoz
+ * (a modulok gyári szervókat vezérelnek, és visszaküldik a pozíciót és az áramot)
  *
  * Beállító és tesztprogram az Arduino IDE soros monitorához
  * (115200 baud, sorvége: "Új sor"). A járásvezérlés erre épül majd.
@@ -23,8 +24,10 @@
  *   torol <n|*>                 – hibák törlése (piros LED után)
  *   olvas <n> <cím> <hossz>     – nyers regiszterolvasás (cím lehet 0x..)
  *   ir <n> <cím> <érték> [1|2]  – regiszter írása 1 vagy 2 bájton
- *   nulla <n>                   – a mostani állás legyen a 0 fok (nyomaték ki)
- *   irany <n> <0|1>             – forgásirány megfordítása
+ *   kalibral <n>                – a potméter-visszajelzés beállítása a szervójelhez
+ *                                 (a szervó -45, +45 és 0 fokra áll; szabad mozgástér kell!)
+ *   kozep <n> <us>              – a 0 fokhoz tartozó impulzus (mechanikai középállás)
+ *   irany <n> <0|1>             – forgásirány megfordítása (utána: kalibral)
  *   lab <láb> <x> <y> <z> [ms]  – inverz kinematika egy lábra (mm), pl. lab 1 91 0 -70 800
  *   figyel <0|1>                – állapot kiírása 0,5 s-onként
  */
@@ -33,7 +36,6 @@
 
 constexpr int CHAIN_RX = 18;
 constexpr int CHAIN_TX = 17;
-constexpr int32_t ADC_FULL_SUM = 16368;      // a szervó firmware-rel egyezik
 constexpr uint32_t FRAME_PERIOD_MS = 20;     // 50 Hz; a szervók watchdogja 200 ms
 
 HexChain chain;
@@ -45,6 +47,8 @@ bool stOk = false;
 uint32_t lastFrame = 0, pauseUntil = 0, identUntil[MAX_SERVOS];
 bool watch = false;
 uint32_t lastWatch = 0;
+
+static void serviceChain();
 
 static long toInt(const String &s) { return strtol(s.c_str(), nullptr, 0); }
 
@@ -94,7 +98,7 @@ static bool needIdx(const String &t, uint8_t &i) {
 
 static void help() {
   Serial.println(F("Parancsok: sugo, felsorol, allapot, nyomatek, mozgat, azonosit, torol,"));
-  Serial.println(F("           olvas, ir, nulla, irany, lab, figyel  (részletek a forrás elején)"));
+  Serial.println(F("           olvas, ir, kalibral, kozep, irany, lab, figyel  (részletek a forrás elején)"));
 }
 
 static void handle(const String &line) {
@@ -164,22 +168,36 @@ static void handle(const String &line) {
     if (chain.regWrite(i, a, d, two ? 2 : 1, &e)) Serial.println("OK");
     else { Serial.print("Nincs válasz vagy hiba: "); printErrors(e); Serial.println(); }
   }
-  else if (c == "nulla") {
+  else if (c == "kalibral") {
+    if (!needIdx(t[1], i)) return;
+    uint8_t dir = 0;
+    if (!chain.regRead(i, Reg::DIRECTION, 1, &dir)) { Serial.println("Nincs válasz."); return; }
+    const int16_t ang[3] = { -450, 450, 0 };
+    int16_t raw[3];
+    for (uint8_t k = 0; k < 3; k++) {
+      cmd[i].pos_x10 = ang[k]; cmd[i].time_ms = 600; cmd[i].flags |= MF_TORQUE;
+      uint32_t t0 = millis();
+      while (millis() - t0 < 1500) { serviceChain(); }  // a MOVE keretek közben is mennek
+      if (!chain.read16(i, Reg::POT_RAW, raw[k])) { Serial.println("Nincs válasz."); return; }
+      Serial.printf("  %+.1f fok: ADC-összeg %d\n", ang[k] / 10.0, raw[k]);
+    }
+    if (abs(raw[1] - raw[0]) < 200) { Serial.println("Túl kicsi a változás: be van kötve a potméter csúszkája?"); return; }
+    int32_t span = dir ? -900 : 900;                     // +45 - (-45) fok, a firmware irány-szabálya szerint
+    int32_t scale = span * 16368L / (raw[1] - raw[0]);
+    cmd[i].flags &= ~MF_TORQUE;
+    chain.write8(i, Reg::TORQUE, 0);
+    delay(30);
+    bool ok = chain.write16(i, Reg::POT_ZERO, raw[2]) && chain.write16(i, Reg::POT_SCALE, int16_t(scale));
+    pauseForSave();
+    Serial.printf("%s nullpont = %d, skála = %ld\n", ok ? "Kész:" : "Hiba az írásnál:", raw[2], (long)scale);
+  }
+  else if (c == "kozep" && n >= 3) {
     if (!needIdx(t[1], i)) return;
     cmd[i].flags &= ~MF_TORQUE;
     chain.write8(i, Reg::TORQUE, 0);
-    delay(20);
-    int16_t pos, zero, scale; uint8_t dir;
-    if (!chain.read16(i, Reg::PRESENT_POS, pos) || !chain.read16(i, Reg::POT_ZERO, zero) ||
-        !chain.read16(i, Reg::POT_SCALE, scale) || !chain.regRead(i, Reg::DIRECTION, 1, &dir) || scale == 0) {
-      Serial.println("Nincs válasz."); return;
-    }
-    int32_t rawPos = dir ? -pos : pos;
-    int32_t nz = int32_t(uint16_t(zero)) + rawPos * ADC_FULL_SUM / scale;
-    chain.write16(i, Reg::POT_ZERO, int16_t(nz));
-    cmd[i].pos_x10 = 0;
+    delay(30);
+    Serial.println(chain.write16(i, Reg::PULSE_CENTER, int16_t(toInt(t[2]))) ? "OK (utána: kalibral)" : "Nincs válasz.");
     pauseForSave();
-    Serial.printf("Új nullpont: %ld (előtte %u). A mostani állás = 0 fok.\n", (long)nz, uint16_t(zero));
   }
   else if (c == "irany" && n >= 3) {
     if (!needIdx(t[1], i)) return;
@@ -207,22 +225,7 @@ static void handle(const String &line) {
   }
 }
 
-void setup() {
-  Serial.begin(115200);
-  delay(500);
-  chain.begin(Serial1, CHAIN_RX, CHAIN_TX, 1000000);
-  Serial.println("HexMaster lánc-teszt. Írd be: felsorol, utána: sugo");
-}
-
-void loop() {
-  static String line;
-  while (Serial.available()) {
-    char ch = Serial.read();
-    if (ch == '\r') continue;
-    if (ch == '\n') { handle(line); line = ""; }
-    else if (line.length() < 120) line += ch;
-  }
-
+static void serviceChain() {
   // MOVE keret 50 Hz-en, amíg van lánc és nincs mentési szünet
   uint32_t now = millis();
   if (count && now - lastFrame >= FRAME_PERIOD_MS && (int32_t)(now - pauseUntil) >= 0) {
@@ -239,6 +242,27 @@ void loop() {
     else { static uint32_t lastMsg = 0; if (now - lastMsg > 1000) { lastMsg = now; Serial.println("Nem jött vissza a keret: szakadás vagy hibás modul a láncban (nézd a LED-eket)."); } }
   }
 
+}
+
+void setup() {
+  Serial.begin(115200);
+  delay(500);
+  chain.begin(Serial1, CHAIN_RX, CHAIN_TX, 1000000);
+  Serial.println("HexMaster lánc-teszt. Írd be: felsorol, utána: sugo");
+}
+
+void loop() {
+  static String line;
+  while (Serial.available()) {
+    char ch = Serial.read();
+    if (ch == '\r') continue;
+    if (ch == '\n') { handle(line); line = ""; }
+    else if (line.length() < 120) line += ch;
+  }
+
+  serviceChain();
+
+  uint32_t now = millis();
   if (watch && stOk && now - lastWatch >= 500) {
     lastWatch = now;
     for (uint8_t k = 0; k < count; k++) printStatus(k);

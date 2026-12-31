@@ -13,11 +13,12 @@ static void gpio(GPIO_TypeDef *port, uint16_t pin, GPIOMode_TypeDef mode)
     GPIO_Init(port, &g);
 }
 
-static void pwm_init(void)
+/* TIM1: szervó-impulzus 1 us felbontással a PC3-on (TIM1_CH3) */
+static void servo_init(void)
 {
     TIM_TimeBaseInitTypeDef tb = {0};
-    tb.TIM_Period        = PWM_TOP;
-    tb.TIM_Prescaler     = 0;
+    tb.TIM_Period        = SERVO_TICK_HZ / 50 - 1;
+    tb.TIM_Prescaler     = 48 - 1;
     tb.TIM_ClockDivision = TIM_CKD_DIV1;
     tb.TIM_CounterMode   = TIM_CounterMode_Up;
     TIM_TimeBaseInit(TIM1, &tb);
@@ -25,13 +26,33 @@ static void pwm_init(void)
     TIM_OCInitTypeDef oc = {0};
     oc.TIM_OCMode      = TIM_OCMode_PWM1;
     oc.TIM_OutputState = TIM_OutputState_Enable;
-    oc.TIM_Pulse       = 0;
+    oc.TIM_Pulse       = 0;                      /* nincs impulzus, amíg nincs nyomaték */
     oc.TIM_OCPolarity  = TIM_OCPolarity_High;
-    TIM_OC3Init(TIM1, &oc);                      /* PC3 = TIM1_CH3 */
+    TIM_OC3Init(TIM1, &oc);
     TIM_OC3PreloadConfig(TIM1, TIM_OCPreload_Enable);
     TIM_ARRPreloadConfig(TIM1, ENABLE);
     TIM_CtrlPWMOutputs(TIM1, ENABLE);
     TIM_Cmd(TIM1, ENABLE);
+}
+
+void servo_set_freq(uint16_t hz)
+{
+    TIM_SetAutoreload(TIM1, (uint16_t)(SERVO_TICK_HZ / hz - 1));
+}
+
+void servo_set_pulse(uint16_t us)
+{
+    TIM_SetCompare3(TIM1, us);
+}
+
+/* Belső műveleti erősítő: OPP0 = PA2 (sönt), OPN0 = PA1 (visszacsatolás), kimenet PD4 */
+static void opa_init(void)
+{
+    OPA_InitTypeDef o = {0};
+    o.PSEL = CHP0;
+    o.NSEL = CHN0;
+    OPA_Init(&o);
+    OPA_Cmd(ENABLE);
 }
 
 static void adc_init(void)
@@ -62,10 +83,9 @@ static void adc_init(void)
     a.ADC_NbrOfChannel       = ADC_CH_COUNT;
     ADC_Init(ADC1, &a);
 
-    ADC_RegularChannelConfig(ADC1, ADC_Channel_0, 1, ADC_SampleTime_73Cycles); /* PA2 pot   */
-    ADC_RegularChannelConfig(ADC1, ADC_Channel_1, 2, ADC_SampleTime_73Cycles); /* PA1 áram  */
-    ADC_RegularChannelConfig(ADC1, ADC_Channel_2, 3, ADC_SampleTime_73Cycles); /* PC4 akku  */
-    ADC_RegularChannelConfig(ADC1, ADC_Channel_3, 4, ADC_SampleTime_73Cycles); /* PD2 NTC   */
+    ADC_RegularChannelConfig(ADC1, ADC_Channel_2, 1, ADC_SampleTime_73Cycles); /* PC4 potméter  */
+    ADC_RegularChannelConfig(ADC1, ADC_Channel_3, 2, ADC_SampleTime_73Cycles); /* PD2 szervótáp */
+    ADC_RegularChannelConfig(ADC1, ADC_Channel_7, 3, ADC_SampleTime_73Cycles); /* PD4 áram (OPA) */
 
     ADC_DMACmd(ADC1, ENABLE);
     ADC_Cmd(ADC1, ENABLE);
@@ -78,30 +98,29 @@ static void adc_init(void)
     ADC_SoftwareStartConvCmd(ADC1, ENABLE);
 }
 
+/* TIM2: 1 kHz-es ütem (megszakítás) + zöld LED PWM a PD3-on (TIM2_CH2) */
 static void tick_init(void)
 {
     TIM_TimeBaseInitTypeDef tb = {0};
     tb.TIM_Period        = 1000000UL / CONTROL_HZ - 1;
-    tb.TIM_Prescaler     = 48 - 1;               /* 1 MHz */
+    tb.TIM_Prescaler     = 48 - 1;
     tb.TIM_ClockDivision = TIM_CKD_DIV1;
     tb.TIM_CounterMode   = TIM_CounterMode_Up;
     TIM_TimeBaseInit(TIM2, &tb);
 
-    /* TIM2_CH1 (PD4): a zöld LED PWM-je 1 kHz-en, 0..999. Közös anódú LED,
-       ezért fordított polaritás: nagyobb érték = erősebb fény. */
     TIM_OCInitTypeDef oc = {0};
     oc.TIM_OCMode      = TIM_OCMode_PWM1;
     oc.TIM_OutputState = TIM_OutputState_Enable;
     oc.TIM_Pulse       = 0;
-    oc.TIM_OCPolarity  = TIM_OCPolarity_Low;
-    TIM_OC1Init(TIM2, &oc);
-    TIM_OC1PreloadConfig(TIM2, TIM_OCPreload_Enable);
+    oc.TIM_OCPolarity  = TIM_OCPolarity_Low;     /* közös anód: nagyobb érték = erősebb fény */
+    TIM_OC2Init(TIM2, &oc);
+    TIM_OC2PreloadConfig(TIM2, TIM_OCPreload_Enable);
 
     TIM_ITConfig(TIM2, TIM_IT_Update, ENABLE);
 
     NVIC_InitTypeDef n = {0};
     n.NVIC_IRQChannel                   = TIM2_IRQn;
-    n.NVIC_IRQChannelPreemptionPriority = 1;     /* a busz-vétel megszakíthatja */
+    n.NVIC_IRQChannelPreemptionPriority = 1;     /* a lánc-vétel megszakíthatja */
     n.NVIC_IRQChannelSubPriority        = 0;
     n.NVIC_IRQChannelCmd                = ENABLE;
     NVIC_Init(&n);
@@ -140,53 +159,24 @@ void hw_init(void)
     RCC_APB1PeriphClockCmd(RCC_APB1Periph_TIM2, ENABLE);
     RCC_AHBPeriphClockCmd(RCC_AHBPeriph_DMA1, ENABLE);
 
-    gpio(GPIOC, GPIO_Pin_3, GPIO_Mode_AF_PP);    /* PWM -> EN       */
-    gpio(GPIOC, GPIO_Pin_2, GPIO_Mode_Out_PP);   /* PH              */
-    gpio(GPIOC, GPIO_Pin_0, GPIO_Mode_Out_PP);   /* nSLEEP          */
-    gpio(GPIOC, GPIO_Pin_5, GPIO_Mode_Out_PP);   /* LED piros       */
-    gpio(GPIOC, GPIO_Pin_6, GPIO_Mode_Out_PP);   /* LED kék         */
-    gpio(GPIOD, GPIO_Pin_4, GPIO_Mode_AF_PP);    /* LED zöld, TIM2_CH1 PWM */
-    gpio(GPIOC, GPIO_Pin_1, GPIO_Mode_IPU);      /* nFAULT          */
-    gpio(GPIOA, GPIO_Pin_2, GPIO_Mode_AIN);      /* pot             */
-    gpio(GPIOA, GPIO_Pin_1, GPIO_Mode_AIN);      /* IPROPI          */
-    gpio(GPIOC, GPIO_Pin_4, GPIO_Mode_AIN);      /* akku            */
-    gpio(GPIOD, GPIO_Pin_2, GPIO_Mode_AIN);      /* NTC             */
+    gpio(GPIOC, GPIO_Pin_3, GPIO_Mode_AF_PP);    /* szervó jel, TIM1_CH3 */
+    gpio(GPIOA, GPIO_Pin_2, GPIO_Mode_AIN);      /* OPP0: sönt           */
+    gpio(GPIOA, GPIO_Pin_1, GPIO_Mode_AIN);      /* OPN0: visszacsatolás */
+    gpio(GPIOD, GPIO_Pin_4, GPIO_Mode_AIN);      /* OPO / ADC7: áram     */
+    gpio(GPIOC, GPIO_Pin_4, GPIO_Mode_AIN);      /* potméter             */
+    gpio(GPIOD, GPIO_Pin_2, GPIO_Mode_AIN);      /* szervótáp            */
+    gpio(GPIOC, GPIO_Pin_5, GPIO_Mode_Out_PP);   /* LED piros            */
+    gpio(GPIOC, GPIO_Pin_6, GPIO_Mode_Out_PP);   /* LED kék              */
+    gpio(GPIOD, GPIO_Pin_3, GPIO_Mode_AF_PP);    /* LED zöld, TIM2_CH2   */
     gpio(GPIOD, GPIO_Pin_5, GPIO_Mode_AF_PP);    /* USART1_TX -> DATA KI */
-    gpio(GPIOD, GPIO_Pin_6, GPIO_Mode_IPU);      /* USART1_RX <- DATA BE, felhúzva, ha nincs bekötve */
+    gpio(GPIOD, GPIO_Pin_6, GPIO_Mode_IPU);      /* USART1_RX <- DATA BE */
 
-    GPIO_ResetBits(GPIOC, GPIO_Pin_0 | GPIO_Pin_2);
-    GPIO_SetBits(GPIOC, GPIO_Pin_5 | GPIO_Pin_6);  /* LED-ek ki (közös anód) */
+    GPIO_SetBits(GPIOC, GPIO_Pin_5 | GPIO_Pin_6); /* LED-ek ki (közös anód) */
 
-    pwm_init();
+    servo_init();
+    opa_init();
     adc_init();
     tick_init();
-}
-
-void motor_enable(uint8_t on)
-{
-    if (on) GPIO_SetBits(GPIOC, GPIO_Pin_0);
-    else {
-        TIM_SetCompare3(TIM1, 0);
-        GPIO_ResetBits(GPIOC, GPIO_Pin_0);
-    }
-}
-
-void motor_set(int32_t duty)
-{
-    if (duty > (int32_t)PWM_TOP)  duty = PWM_TOP;
-    if (duty < -(int32_t)PWM_TOP) duty = -(int32_t)PWM_TOP;
-    if (duty >= 0) {
-        GPIO_SetBits(GPIOC, GPIO_Pin_2);
-        TIM_SetCompare3(TIM1, (uint16_t)duty);
-    } else {
-        GPIO_ResetBits(GPIOC, GPIO_Pin_2);
-        TIM_SetCompare3(TIM1, (uint16_t)(-duty));
-    }
-}
-
-uint8_t motor_fault(void)
-{
-    return GPIO_ReadInputDataBit(GPIOC, GPIO_Pin_1) == Bit_RESET;
 }
 
 /* r, b: 0/1; g: 0..999 */
@@ -194,7 +184,7 @@ void led_rgb(uint8_t r, uint16_t g, uint8_t b)
 {
     if (r) GPIO_ResetBits(GPIOC, GPIO_Pin_5); else GPIO_SetBits(GPIOC, GPIO_Pin_5);
     if (b) GPIO_ResetBits(GPIOC, GPIO_Pin_6); else GPIO_SetBits(GPIOC, GPIO_Pin_6);
-    TIM_SetCompare1(TIM2, g);
+    TIM_SetCompare2(TIM2, g);
 }
 
 uint32_t adc_sum(uint8_t idx)

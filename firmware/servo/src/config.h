@@ -1,10 +1,11 @@
 /*
- * Hexpodrobot – busz-szervó firmware
+ * Hexpodrobot – lánc-kiegészítő modul gyári szervóhoz (3. változat)
  * MCU: CH32V003F4U6 (QFN-20), 48 MHz HSI
- * H-híd: DRV8876, PH/EN mód (PMODE = GND)
  *
- * Minden hardverfüggő állandó itt van. Élesztés előtt ellenőrizd
- * a megjegyzésben "ELLENŐRIZNI" jelölt értékeket.
+ * A gyári szervó elektronikája változatlan marad. A modul:
+ *   - szervó-PWM-et ad a gyári jelbemenetre,
+ *   - visszaméri a potméter csúszkáját (pozíció) és a söntön a szervó áramát,
+ *   - láncban kommunikál (docs/lanc-protokoll.md), RGB LED-del jelez.
  */
 #ifndef CONFIG_H
 #define CONFIG_H
@@ -12,7 +13,7 @@
 #include <stdint.h>
 
 /* ---- Firmware azonosító ------------------------------------------------ */
-#define FW_VERSION          0x01
+#define FW_VERSION          0x03
 #define MODEL_DS3218        0x0301
 #define MODEL_MG996R        0x0302
 #ifndef MODEL_NUMBER
@@ -20,60 +21,59 @@
 #endif
 
 /* ---- Lábkiosztás (port, QFN-20 lábszám) – hardware/servo-board ----------- */
-/* PD5  (19) USART1_TX  -> DATA KI (a következő modulhoz)                        */
-/* PD6  (20) USART1_RX  <- DATA BE (az előző modultól / vezérlőtől)              */
-/* PC3  (10) TIM1_CH3   PWM -> DRV8876 EN                                         */
-/* PC2  (9)  GPIO -> DRV8876 PH (irány)                                     */
-/* PC0  (7)  GPIO -> DRV8876 nSLEEP                                         */
-/* PC1  (8)  GPIO in    <- DRV8876 nFAULT (belső felhúzó)                         */
-/* PC5  (12) GPIO -> RGB LED piros                                          */
-/* PD4  (18) TIM2_CH1 PWM -> RGB LED zöld                                    */
-/* PC6  (13) GPIO -> RGB LED kék                                             */
-/* PA2  (3)  ADC CH0    <- potméter csúszka                                       */
-/* PA1  (2)  ADC CH1    <- DRV8876 IPROPI                                         */
-/* PC4  (11) ADC CH2    <- akkufeszültség-osztó (100k / 33k)                      */
-/* PD2  (16) ADC CH3    <- NTC (10k NTC GND felé, 10k felhúzó 3,3 V-ra), opció    */
+/* PD6  (20) USART1_RX  <- DATA BE (az előző modultól / vezérlőtől)          */
+/* PD5  (19) USART1_TX  -> DATA KI (a következő modulhoz)                    */
+/* PC3  (10) TIM1_CH3   -> szervó jel (gyári bemenet)                        */
+/* PA2  (3)  OPP0       <- sönt (szervó GND oldal), RC szűrőn át             */
+/* PA1  (2)  OPN0       <- erősítés-visszacsatolás (Rf / Rg)                 */
+/* PD4  (18) OPO + ADC7 -> áramjel                                           */
+/* PC4  (11) ADC2       <- potméter csúszka, 100k/100k osztón át             */
+/* PD2  (16) ADC3       <- szervótáp-osztó (100k / 47k)                      */
+/* PC5  (12) GPIO       -> RGB LED piros                                     */
+/* PD3  (17) TIM2_CH2   -> RGB LED zöld (PWM, pulzálás)                      */
+/* PC6  (13) GPIO       -> RGB LED kék                                       */
 
-/* ---- PWM ---------------------------------------------------------------- */
-#define PWM_FREQ_HZ         20000
-#define PWM_TOP             (48000000UL / PWM_FREQ_HZ - 1)   /* 2399 */
+/* ---- Szervó-PWM ----------------------------------------------------------- */
+#define SERVO_TICK_HZ       1000000UL   /* TIM1: 1 us felbontás */
+#define PULSE_MIN_US        500
+#define PULSE_MAX_US        2500
 
 /* ---- Szabályzási ciklus ------------------------------------------------- */
 #define CONTROL_HZ          1000
 
 /* ---- ADC ---------------------------------------------------------------- */
-#define ADC_CH_COUNT        4
-#define ADC_OVERSAMPLE      16          /* potméter átlagolás ciklusonként   */
-#define ADC_FULL_SUM        (1023UL * ADC_OVERSAMPLE)  /* 16368             */
+#define ADC_CH_COUNT        3
+#define ADC_OVERSAMPLE      16
+#define ADC_FULL_SUM        (1023UL * ADC_OVERSAMPLE)  /* 16368 */
 #define VREF_MV             3300
 
-/* IPROPI: I_mA = U_mV * 1000 / IPROPI_MV_PER_A
- * DRV8876 A_IPROPI = 1000 uA/A (TI adatlap, típusérték), R_IPROPI = 1 kOhm -> 1000 mV/A */
-#define IPROPI_MV_PER_A     1000
+/* Áram: sönt 0,05 Ohm, erősítés 1 + 100k/10k = 11 -> 0,55 V/A */
+#define CUR_MV_PER_A        550
 
-/* Akkufeszültség-osztó: Vbat = Vadc * (R1 + R2) / R2 */
-#define VBAT_R1_KOHM        100
-#define VBAT_R2_KOHM        33
+/* Szervótáp-osztó: Vs = Vadc * (R1 + R2) / R2 */
+#define VS_R1_KOHM          100
+#define VS_R2_KOHM          47
+/* Potméter-osztó: 100k / 100k (a csúszka feszültségét felezi) */
+
+/* A szervótáp ADC-összege 6,0 V-nál (arányos potméter-méréshez) */
+#define VS_REF_SUM          ((uint32_t)(6000UL * VS_R2_KOHM / (VS_R1_KOHM + VS_R2_KOHM)) * ADC_FULL_SUM / VREF_MV)
 
 /* ---- Védelmek ----------------------------------------------------------- */
-#define VBAT_MIN_X10        60          /* 6,0 V  */
-#define VBAT_MAX_X10        86          /* 8,6 V  */
-#define OVERLOAD_MS         500         /* ennyi ideig tartó áramkorlát = hiba */
+#define VS_MIN_X10          48          /* 4,8 V  */
+#define VS_MAX_X10          74          /* 7,4 V (DS3218 max. 6,8 V, MG996R 7,2 V) */
+#define VS_WARN_X10         56          /* 5,6 V alatt figyelmeztetés */
 
 /* ---- Flash (beállítások) ------------------------------------------------ */
-/* Az utolsó 1 KB-os lap. ELLENŐRIZNI: a CH32V003 normál törlési egysége. */
 #define SETTINGS_FLASH_ADDR 0x08003C00UL
-#define SETTINGS_MAGIC      0xB5E1
+#define SETTINGS_MAGIC      0xB5E3
 
-/* ---- Busz --------------------------------------------------------------- */
+/* ---- Lánc --------------------------------------------------------------- */
 #define CHAIN_SYNC          0xA5
 #define CHAIN_BAUD          1000000
-#define CHAIN_FRAME_TIMEOUT_MS 2        /* ennyi csend egy kereten belül = keret eldobva */
-#define CHAIN_NOFRAME_MS    200         /* ennyi ideig nincs keret = piros villogás */
+#define CHAIN_FRAME_TIMEOUT_MS 2
+#define CHAIN_NOFRAME_MS    200
 
-/* ---- Állapot-LED (RGB, közös anód: alacsony szint = világít) ------------ */
-/* PC5 (12) piros, PD4 (18) zöld TIM2_CH1 PWM, PC6 (13) kék                  */
-#define LED_GREEN_FULL      700         /* zöld PWM max. (0..999)            */
-#define VBAT_WARN_X10       66          /* 6,6 V alatt figyelmeztetés        */
+/* ---- Állapot-LED -------------------------------------------------------- */
+#define LED_GREEN_FULL      700         /* zöld PWM max. (0..999) */
 
 #endif
