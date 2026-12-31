@@ -67,11 +67,11 @@ A lábkiosztás a CH32V003F4U6 QFN-20 kiosztási ábrájával egyeztetve: a műv
 | R20 | 220 Ω | 0402 | Szervójel soros ellenállás |
 | D1, D3 | PESD3V3S1BB (vagy hasonló) | SOD-323 | ESD-védelem, DATA BE és DATA KI |
 | D2 | RGB LED, közös anód (pl. XL-1615RGBC) | kb. 1,6 × 1,5 mm | A footprint (`LED_SMD:LED_RGB_1210`) helyőrző: a választott LED-hez cserélni, a lábsorrendet (A, R, G, B) egyeztetni |
-| J1 | BE: VSERVO, GND, VISSZA, DATA BE | 4 forrpad | Kábel az előző modultól |
-| J6 | KI: VSERVO, GND, VISSZA, DATA KI | 4 forrpad | Kábel a következő modulhoz; az utolsónál lezáró (3–4 összekötve) |
-| J2 | SZERVÓ: GND (sönt felé), VSERVO, jel | 3 forrpad | A gyári szervó kábele |
+| J1 | BE: VSERVO, GND, VISSZA, DATA BE | 2,54 mm-es 4 pólusú tüskesor-footprint (forrpad) | Kábel az előző modultól |
+| J6 | KI: VSERVO, GND, VISSZA, DATA KI | 2,54 mm-es 4 pólusú tüskesor-footprint (forrpad) | Kábel a következő modulhoz; az utolsónál lezáró (3–4 összekötve) |
+| J2 | SZERVÓ: GND (sönt felé), VSERVO, jel | 2,54 mm-es 3 pólusú tüskesor-footprint (forrpad) | A gyári szervó kábele |
 | J3 | POT CSÚSZKA | 1 forrpad | Vezeték a gyári potméter középső lábáról |
-| J4 | PROG: 3V3, SWIO, GND | 3 pad | Rugós tűs befogóhoz |
+| J4 | PROG: 3V3, SWIO, GND | 2,54 mm-es 3 pólusú tüskesor-footprint | Rugós tűs befogóhoz vagy tüskesorhoz |
 
 ## A NYÁK-tervhez
 
