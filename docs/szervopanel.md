@@ -23,7 +23,7 @@ Fő alkatrészek: **CH32V003F4U6** (QFN-20, beépített műveleti erősítővel)
 | R4, R19 + C8 | 100 kΩ / 100 kΩ + 100 nF | Potméter-csúszka osztó (max. ~6,6 V) és szűrő |
 | R2, R3 + C9 | 100 kΩ / 47 kΩ + 100 nF | Szervótáp-mérés (6,5 V → 2,08 V) |
 | R20 | 220 Ω | Soros ellenállás a szervójel kimeneten |
-| D2 + R9, R13, R14 | XL-1615RGBC (1,6 × 1,5 mm), közös anód + 220 / 47 / 33 Ω | Állapotjelzés |
+| D2 + R9, R13, R14 | XL-1615RGBC-YG (1,6 × 1,5 mm), közös anód + 33 / 47 / 220 Ω (kék / zöld / piros) | Állapotjelzés |
 | R5, R12 + D1, D3 | 100 Ω + PESD3V3S1BB | DATA BE / KI soros ellenállás és ESD-védelem |
 | C1 | 22 µF / 10 V X5R, 1206 | VSERVO puffer |
 | C2–C5 | lásd [alkatrészlista](../hardware/servo-board) | Táp szűrése |
@@ -45,9 +45,9 @@ Fő alkatrészek: **CH32V003F4U6** (QFN-20, beépített műveleti erősítővel)
 | PD4 | 18 | OPO + ADC7 | Áramjel (műveleti erősítő kimenete) |
 | PC4 | 11 | ADC2 | Potméter csúszka (osztón át) |
 | PD2 | 16 | ADC3 | Szervótáp (osztón át) |
-| PC5 | 12 | GPIO | LED piros |
+| PC5 | 12 | GPIO | LED kék |
 | PD3 | 17 | TIM2_CH2 PWM | LED zöld (pulzálás) |
-| PC6 | 13 | GPIO | LED kék |
+| PC6 | 13 | GPIO | LED piros |
 | PD1 | 15 | SWIO | Programozás |
 | PD7 | 1 | NRST | R8 felhúzó |
 | PD0, PC0, PC1, PC2, PC7 | 5, 7, 8, 9, 14 | szabad | – |

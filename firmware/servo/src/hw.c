@@ -165,8 +165,8 @@ void hw_init(void)
     gpio(GPIOD, GPIO_Pin_4, GPIO_Mode_AIN);      /* OPO / ADC7: áram     */
     gpio(GPIOC, GPIO_Pin_4, GPIO_Mode_AIN);      /* potméter             */
     gpio(GPIOD, GPIO_Pin_2, GPIO_Mode_AIN);      /* szervótáp            */
-    gpio(GPIOC, GPIO_Pin_5, GPIO_Mode_Out_PP);   /* LED piros            */
-    gpio(GPIOC, GPIO_Pin_6, GPIO_Mode_Out_PP);   /* LED kék              */
+    gpio(GPIOC, GPIO_Pin_5, GPIO_Mode_Out_PP);   /* LED kék              */
+    gpio(GPIOC, GPIO_Pin_6, GPIO_Mode_Out_PP);   /* LED piros            */
     gpio(GPIOD, GPIO_Pin_3, GPIO_Mode_AF_PP);    /* LED zöld, TIM2_CH2   */
     gpio(GPIOD, GPIO_Pin_5, GPIO_Mode_AF_PP);    /* USART1_TX -> DATA KI */
     gpio(GPIOD, GPIO_Pin_6, GPIO_Mode_IPU);      /* USART1_RX <- DATA BE */
@@ -182,8 +182,8 @@ void hw_init(void)
 /* r, b: 0/1; g: 0..999 */
 void led_rgb(uint8_t r, uint16_t g, uint8_t b)
 {
-    if (r) GPIO_ResetBits(GPIOC, GPIO_Pin_5); else GPIO_SetBits(GPIOC, GPIO_Pin_5);
-    if (b) GPIO_ResetBits(GPIOC, GPIO_Pin_6); else GPIO_SetBits(GPIOC, GPIO_Pin_6);
+    if (r) GPIO_ResetBits(GPIOC, GPIO_Pin_6); else GPIO_SetBits(GPIOC, GPIO_Pin_6);   /* piros: PC6 */
+    if (b) GPIO_ResetBits(GPIOC, GPIO_Pin_5); else GPIO_SetBits(GPIOC, GPIO_Pin_5);   /* kék:   PC5 */
     TIM_SetCompare2(TIM2, g);
 }
 

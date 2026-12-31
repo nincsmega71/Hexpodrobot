@@ -29,9 +29,9 @@
 /* PD4  (18) OPO + ADC7 -> áramjel                                           */
 /* PC4  (11) ADC2       <- potméter csúszka, 100k/100k osztón át             */
 /* PD2  (16) ADC3       <- szervótáp-osztó (100k / 47k)                      */
-/* PC5  (12) GPIO       -> RGB LED piros                                     */
+/* PC5  (12) GPIO       -> RGB LED kék                                       */
 /* PD3  (17) TIM2_CH2   -> RGB LED zöld (PWM, pulzálás)                      */
-/* PC6  (13) GPIO       -> RGB LED kék                                       */
+/* PC6  (13) GPIO       -> RGB LED piros                                     */
 
 /* ---- Szervó-PWM ----------------------------------------------------------- */
 #define SERVO_TICK_HZ       1000000UL   /* TIM1: 1 us felbontás */

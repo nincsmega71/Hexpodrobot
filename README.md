@@ -51,7 +51,7 @@ Hatlábú, gömbbé összecsukható robot (Kåre Halvorsen MorpHex robotja alapj
 
 ## Ellenőrizendő élesztés előtt
 
-- Az XL-1615RGBC LED lábsorrendje a saját footprinttel (1 A, 2 R, 3 G, 4 B).
+- LED: XL-1615RGBC-YG kell (közös anód), nem a -2812B címezhető változat.
 - A potméter feszültsége a csúszkán max. ~6,6 V lehet (100k/100k osztó).
 - Hogy a választott szervó elfogadja-e a 3,3 V-os vezérlőjelet (a legtöbb igen).
 - A beállítások flash-címe (`SETTINGS_FLASH_ADDR`) és a CH32V003 törlési egysége.
